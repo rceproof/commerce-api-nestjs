@@ -1,23 +1,19 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { ProductRepository } from './product.repository';
 
 @Injectable()
 export class ProductsService {
+  constructor(private readonly productRepository: ProductRepository) {}
+
   listProducts() {
-    return [
-      { id: 1, name: '노트북', price: 1200000 },
-      { id: 2, name: '마우스', price: 25000 },
-    ];
+    return this.productRepository.findAll();
   }
 
-  getProduct(id: number) {
-    const products = this.listProducts();
-
-    for (const p of products) {
-      if (p.id === id) {
-        return p;
-      }
+  async getProduct(id: number) {
+    const product = await this.productRepository.findById(id);
+    if (!product) {
+      throw new NotFoundException('상품을 찾을 수 없습니다');
     }
-
-    throw new NotFoundException('상품을 찾을 수 없습니다');
+    return product;
   }
 }
