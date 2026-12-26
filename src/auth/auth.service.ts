@@ -1,11 +1,22 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
 import bcrypt from 'bcrypt';
 import { DatabaseError } from 'pg';
 import { UserRepository } from './user.repository';
 
+// 없는 이메일일 때 대신 비교할 가짜 값
+const DUMMY_HASH = bcrypt.hashSync('dummy_password', 12);
+
 @Injectable()
 export class AuthService {
-  constructor(private readonly userRepository: UserRepository) {}
+  constructor(
+    private readonly userRepository: UserRepository,
+    private readonly jwtService: JwtService,
+  ) {}
 
   // 회원가입 — 비밀번호는 암호화해서 저장
   async signup(email: string, password: string) {
@@ -20,5 +31,19 @@ export class AuthService {
       }
       throw err;
     }
+  }
+
+  // 로그인 — 맞으면 토큰, 틀리면 401
+  async login(email: string, password: string): Promise<string> {
+    const user = await this.userRepository.findByEmail(email);
+    const hash = user?.password ?? DUMMY_HASH;
+    const isMatch = await bcrypt.compare(password, hash);
+
+    if (!user || !isMatch) {
+      throw new UnauthorizedException(
+        '이메일 또는 비밀번호가 올바르지 않습니다',
+      );
+    }
+    return this.jwtService.sign({ userId: user.id });
   }
 }

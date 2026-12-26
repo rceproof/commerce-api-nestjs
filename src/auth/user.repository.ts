@@ -8,6 +8,11 @@ export interface NewUser {
   created_at: Date;
 }
 
+export interface LoginUser {
+  id: number;
+  password: string;
+}
+
 @Injectable()
 export class UserRepository {
   constructor(private readonly db: DatabaseService) {}
@@ -19,6 +24,15 @@ export class UserRepository {
        VALUES ($1, $2)
        RETURNING id, email, created_at`,
       [email, hashedPassword],
+    );
+    return result.rows[0];
+  }
+
+  // 이메일로 회원 찾기 (없으면 undefined)
+  async findByEmail(email: string): Promise<LoginUser | undefined> {
+    const result = await this.db.pool.query<LoginUser>(
+      'SELECT id, password FROM users WHERE lower(email) = lower($1)',
+      [email],
     );
     return result.rows[0];
   }
