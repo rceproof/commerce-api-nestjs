@@ -1,6 +1,7 @@
 import {
   ConflictException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -45,5 +46,14 @@ export class AuthService {
       );
     }
     return this.jwtService.sign({ userId: user.id });
+  }
+
+  // 내 정보
+  async getMe(userId: number) {
+    const user = await this.userRepository.findById(userId);
+    if (!user) {
+      throw new NotFoundException('회원을 찾을 수 없습니다');
+    }
+    return user;
   }
 }

@@ -36,4 +36,13 @@ export class UserRepository {
     );
     return result.rows[0];
   }
+
+  // 번호로 회원 찾기 (비밀번호는 안 가져옴)
+  async findById(id: number): Promise<NewUser | undefined> {
+    const result = await this.db.pool.query<NewUser>(
+      'SELECT id, email, created_at FROM users WHERE id = $1',
+      [id],
+    );
+    return result.rows[0];
+  }
 }
