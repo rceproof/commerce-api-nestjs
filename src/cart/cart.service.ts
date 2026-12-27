@@ -1,0 +1,21 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { DatabaseError } from 'pg';
+import { CartRepository } from './cart.repository';
+
+@Injectable()
+export class CartService {
+  constructor(private readonly cartRepository: CartRepository) {}
+
+  // 장바구니 담기
+  async addItem(userId: number, productId: number, quantity: number) {
+    try {
+      return await this.cartRepository.addItem(userId, productId, quantity);
+    } catch (err) {
+      // 23503: 외래 키가 가리키는 값이 없어서 DB가 거부함 ( 회원이 현재 없는 상품을 담으려 할 때 )
+      if (err instanceof DatabaseError && err.code === '23503') {
+        throw new NotFoundException('상품을 찾을 수 없습니다');
+      }
+      throw err;
+    }
+  }
+}
