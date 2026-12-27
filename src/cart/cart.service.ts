@@ -18,4 +18,9 @@ export class CartService {
       throw err;
     }
   }
+
+  // 장바구니 보기
+  getItems(userId: number) {
+    return this.cartRepository.findItems(userId);
+  }
 }

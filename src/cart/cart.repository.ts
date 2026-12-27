@@ -7,6 +7,12 @@ export interface CartItem {
   quantity: number;
 }
 
+// 장바구니에 보여줄 상품 (담은 결과 + 이름, 가격)
+export interface CartProduct extends CartItem {
+  name: string;
+  price: number;
+}
+
 @Injectable()
 export class CartRepository {
   constructor(private readonly db: DatabaseService) {}
@@ -26,5 +32,18 @@ export class CartRepository {
       [userId, productId, quantity],
     );
     return result.rows[0];
+  }
+
+  // 보기 — 담은 상품의 이름과 가격까지 가져옴
+  async findItems(userId: number): Promise<CartProduct[]> {
+    const result = await this.db.pool.query<CartProduct>(
+      `SELECT cart_items.product_id, products.name, products.price, cart_items.quantity
+       FROM cart_items
+       JOIN products ON products.id = cart_items.product_id
+       WHERE cart_items.user_id = $1
+       ORDER BY cart_items.created_at, cart_items.product_id`,
+      [userId],
+    );
+    return result.rows;
   }
 }
