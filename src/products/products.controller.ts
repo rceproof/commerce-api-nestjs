@@ -1,4 +1,5 @@
-import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Param } from '@nestjs/common';
+import { ParseIdPipe } from '../common/parse-id.pipe';
 import { ProductsService } from './products.service';
 
 @Controller('products')
@@ -11,7 +12,7 @@ export class ProductsController {
   }
 
   @Get(':id')
-  getProduct(@Param('id', ParseIntPipe) id: number) {
+  getProduct(@Param('id', ParseIdPipe) id: number) {
     return this.productsService.getProduct(id);
   }
 }
