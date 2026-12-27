@@ -62,4 +62,13 @@ export class CartRepository {
     );
     return result.rows[0];
   }
+
+  // 빼기 — 뺐으면 true, 장바구니에 없는 상품이면 false
+  async removeItem(userId: number, productId: number): Promise<boolean> {
+    const result = await this.db.pool.query(
+      'DELETE FROM cart_items WHERE user_id = $1 AND product_id = $2',
+      [userId, productId],
+    );
+    return result.rowCount === 1;
+  }
 }

@@ -18,7 +18,7 @@ Express로 만든 [commerce-api](https://github.com/rceproof/commerce-api)를 Ne
 
 **새 기능 추가**
 
-- [ ] 장바구니
+- [x] 장바구니
 
 ## 기술 스택
 

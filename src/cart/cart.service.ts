@@ -36,4 +36,12 @@ export class CartService {
     }
     return item;
   }
+
+  // 빼기
+  async removeItem(userId: number, productId: number): Promise<void> {
+    const removed = await this.cartRepository.removeItem(userId, productId);
+    if (!removed) {
+      throw new NotFoundException('장바구니에 없는 상품입니다');
+    }
+  }
 }
