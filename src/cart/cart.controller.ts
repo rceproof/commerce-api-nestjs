@@ -1,7 +1,18 @@
-import { Body, Controller, Get, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard, type LoginRequest } from '../auth/jwt-auth.guard';
 import { CartService } from './cart.service';
 import { AddCartItemDto } from './dto/add-cart-item.dto';
+import { UpdateCartItemDto } from './dto/update-cart-item.dto';
 
 // 장바구니는 전부 로그인이 필요함
 @UseGuards(JwtAuthGuard)
@@ -17,5 +28,14 @@ export class CartController {
   @Get()
   getItems(@Req() req: LoginRequest) {
     return this.cartService.getItems(req.userId);
+  }
+
+  @Patch(':productId')
+  updateQuantity(
+    @Req() req: LoginRequest,
+    @Param('productId', ParseIntPipe) productId: number,
+    @Body() dto: UpdateCartItemDto,
+  ) {
+    return this.cartService.updateQuantity(req.userId, productId, dto.quantity);
   }
 }

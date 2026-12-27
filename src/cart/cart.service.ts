@@ -23,4 +23,17 @@ export class CartService {
   getItems(userId: number) {
     return this.cartRepository.findItems(userId);
   }
+
+  // 수량 바꾸기
+  async updateQuantity(userId: number, productId: number, quantity: number) {
+    const item = await this.cartRepository.updateQuantity(
+      userId,
+      productId,
+      quantity,
+    );
+    if (!item) {
+      throw new NotFoundException('장바구니에 없는 상품입니다');
+    }
+    return item;
+  }
 }

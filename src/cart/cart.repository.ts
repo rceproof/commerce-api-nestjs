@@ -46,4 +46,20 @@ export class CartRepository {
     );
     return result.rows;
   }
+
+  // 수량 바꾸기 — 장바구니에 없는 상품이면 undefined
+  async updateQuantity(
+    userId: number,
+    productId: number,
+    quantity: number,
+  ): Promise<CartItem | undefined> {
+    const result = await this.db.pool.query<CartItem>(
+      `UPDATE cart_items
+       SET quantity = $3
+       WHERE user_id = $1 AND product_id = $2
+       RETURNING product_id, quantity`,
+      [userId, productId, quantity],
+    );
+    return result.rows[0];
+  }
 }
