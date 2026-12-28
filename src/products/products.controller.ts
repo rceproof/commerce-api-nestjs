@@ -14,9 +14,10 @@ export class ProductsController {
 
   @Get()
   listProducts(
+    @Query('search', new DefaultValuePipe('')) search: string,
     @Query('page', new DefaultValuePipe('1'), ParseIdPipe) page: number,
   ) {
-    return this.productsService.listProducts(page);
+    return this.productsService.listProducts(search, page);
   }
 
   @Get(':id')

@@ -19,6 +19,7 @@ Express로 만든 [commerce-api](https://github.com/rceproof/commerce-api)를 Ne
 **새 기능 추가**
 
 - [x] 장바구니
+- [x] 상품 검색 · 페이지 나누기
 
 ## 기술 스택
 

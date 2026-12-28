@@ -7,11 +7,15 @@ const PAGE_SIZE = 10; // 한 페이지에 보여줄 상품 수
 export class ProductsService {
   constructor(private readonly productRepository: ProductRepository) {}
 
-  // 상품 목록 (한 페이지씩)
-  async listProducts(page: number) {
+  // 상품 목록 (한 페이지씩, 검색어가 있으면 이름으로 찾음)
+  async listProducts(search: string, page: number) {
     const offset = (page - 1) * PAGE_SIZE;
-    const products = await this.productRepository.findPage(PAGE_SIZE, offset);
-    const total = await this.productRepository.count();
+    const products = await this.productRepository.findPage(
+      search,
+      PAGE_SIZE,
+      offset,
+    );
+    const total = await this.productRepository.count(search);
     return { products, page, totalPages: Math.ceil(total / PAGE_SIZE) };
   }
 
