@@ -1,4 +1,10 @@
-import { Controller, Get, Param } from '@nestjs/common';
+import {
+  Controller,
+  DefaultValuePipe,
+  Get,
+  Param,
+  Query,
+} from '@nestjs/common';
 import { ParseIdPipe } from '../common/parse-id.pipe';
 import { ProductsService } from './products.service';
 
@@ -7,8 +13,10 @@ export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
 
   @Get()
-  listProducts() {
-    return this.productsService.listProducts();
+  listProducts(
+    @Query('page', new DefaultValuePipe('1'), ParseIdPipe) page: number,
+  ) {
+    return this.productsService.listProducts(page);
   }
 
   @Get(':id')

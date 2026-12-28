@@ -12,12 +12,21 @@ export interface Product {
 export class ProductRepository {
   constructor(private readonly db: DatabaseService) {}
 
-  // 상품 전체 목록
-  async findAll(): Promise<Product[]> {
+  // 상품 목록 — offset개를 건너뛰고 limit개만 가져옴
+  async findPage(limit: number, offset: number): Promise<Product[]> {
     const result = await this.db.pool.query<Product>(
-      'SELECT * FROM products ORDER BY id',
+      'SELECT * FROM products ORDER BY id LIMIT $1 OFFSET $2',
+      [limit, offset],
     );
     return result.rows;
+  }
+
+  // 전체 상품 개수
+  async count(): Promise<number> {
+    const result = await this.db.pool.query<{ count: number }>(
+      'SELECT COUNT(*)::int AS count FROM products',
+    );
+    return result.rows[0].count;
   }
 
   // 번호로 상품 하나 (없으면 null)
