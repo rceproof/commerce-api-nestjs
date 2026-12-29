@@ -1,0 +1,56 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+} from '@nestjs/common';
+import { CartRepository } from '../cart/cart.repository';
+import { DatabaseService } from '../database/database.service';
+import { ProductRepository } from '../products/product.repository';
+import { type OrderItem, OrderRepository } from './order.repository';
+
+@Injectable()
+export class OrdersService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly cartRepository: CartRepository,
+    private readonly productRepository: ProductRepository,
+    private readonly orderRepository: OrderRepository,
+  ) {}
+
+  // 주문하기 — 하나라도 실패하면 장바구니와 재고까지 전부 되돌아감
+  createOrder(userId: number) {
+    return this.db.transaction(async (client) => {
+      const cartItems = await this.cartRepository.takeItems(client, userId);
+      if (cartItems.length === 0) {
+        throw new BadRequestException('장바구니가 비어 있습니다');
+      }
+
+      // 항상 상품 번호 순서로 — 두 주문이 서로를 기다리다 멈추는 것 방지
+      cartItems.sort((a, b) => a.product_id - b.product_id);
+
+      const items: OrderItem[] = [];
+      let total = 0;
+      for (const { product_id, quantity } of cartItems) {
+        const product = await this.productRepository.takeStock(
+          client,
+          product_id,
+          quantity,
+        );
+        if (!product) {
+          throw new ConflictException(
+            `${product_id}번 상품의 재고가 부족합니다`,
+          );
+        }
+        const { name, price } = product;
+        items.push({ product_id, name, price, quantity });
+        total += price * quantity;
+      }
+
+      const id = await this.orderRepository.insertOrder(client, userId, total);
+      for (const item of items) {
+        await this.orderRepository.insertItem(client, id, item);
+      }
+      return { id, total, items };
+    });
+  }
+}

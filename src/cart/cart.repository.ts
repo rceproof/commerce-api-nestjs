@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import type { PoolClient } from 'pg';
 
 // 담은 결과
 export interface CartItem {
@@ -61,6 +62,15 @@ export class CartRepository {
       [userId, productId, quantity],
     );
     return result.rows[0];
+  }
+
+  // 전부 꺼내기 — 장바구니를 비우면서 담겨 있던 상품을 돌려줌 (주문할 때 트랜잭션 안에서 사용)
+  async takeItems(client: PoolClient, userId: number): Promise<CartItem[]> {
+    const result = await client.query<CartItem>(
+      'DELETE FROM cart_items WHERE user_id = $1 RETURNING product_id, quantity',
+      [userId],
+    );
+    return result.rows;
   }
 
   // 빼기 — 뺐으면 true, 장바구니에 없는 상품이면 false

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import type { PoolClient } from 'pg';
 
 // products 테이블의 한 줄
 export interface Product {
@@ -41,5 +42,21 @@ export class ProductRepository {
       [id],
     );
     return result.rows[0] ?? null;
+  }
+
+  // 재고 줄이기 — 재고가 모자라면 undefined (주문할 때 트랜잭션 안에서 사용)
+  async takeStock(
+    client: PoolClient,
+    id: number,
+    quantity: number,
+  ): Promise<Product | undefined> {
+    const result = await client.query<Product>(
+      `UPDATE products
+       SET stock = stock - $2
+       WHERE id = $1 AND stock >= $2
+       RETURNING *`,
+      [id, quantity],
+    );
+    return result.rows[0];
   }
 }
