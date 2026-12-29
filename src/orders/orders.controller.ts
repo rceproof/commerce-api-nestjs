@@ -1,5 +1,6 @@
-import { Controller, Post, Req, UseGuards } from '@nestjs/common';
+import { Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard, type LoginRequest } from '../auth/jwt-auth.guard';
+import { ParseIdPipe } from '../common/parse-id.pipe';
 import { OrdersService } from './orders.service';
 
 // 주문은 전부 로그인이 필요함
@@ -11,5 +12,15 @@ export class OrdersController {
   @Post()
   createOrder(@Req() req: LoginRequest) {
     return this.ordersService.createOrder(req.userId);
+  }
+
+  @Get()
+  listOrders(@Req() req: LoginRequest) {
+    return this.ordersService.listOrders(req.userId);
+  }
+
+  @Get(':id')
+  getOrder(@Req() req: LoginRequest, @Param('id', ParseIdPipe) id: number) {
+    return this.ordersService.getOrder(id, req.userId);
   }
 }

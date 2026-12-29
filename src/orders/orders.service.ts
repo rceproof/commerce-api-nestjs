@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
 } from '@nestjs/common';
 import { CartRepository } from '../cart/cart.repository';
 import { DatabaseService } from '../database/database.service';
@@ -52,5 +53,20 @@ export class OrdersService {
       }
       return { id, total, items };
     });
+  }
+
+  // 내 주문 목록
+  listOrders(userId: number) {
+    return this.orderRepository.findByUser(userId);
+  }
+
+  // 내 주문 상세 — 주문한 상품까지 같이 보여줌
+  async getOrder(id: number, userId: number) {
+    const order = await this.orderRepository.findById(id, userId);
+    if (!order) {
+      throw new NotFoundException('주문을 찾을 수 없습니다');
+    }
+    const items = await this.orderRepository.findItems(id);
+    return { ...order, items };
   }
 }

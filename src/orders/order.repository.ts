@@ -1,5 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import type { PoolClient } from 'pg';
+import { DatabaseService } from '../database/database.service';
+
+// 주문 (orders 테이블에서 회원에게 보여줄 칸)
+export interface Order {
+  id: number;
+  total: number;
+  status: 'active' | 'cancelled';
+  created_at: Date;
+}
 
 // 주문한 상품 (이름과 가격은 주문한 순간의 값)
 export interface OrderItem {
@@ -11,6 +20,43 @@ export interface OrderItem {
 
 @Injectable()
 export class OrderRepository {
+  constructor(private readonly db: DatabaseService) {}
+
+  // 내 주문 목록 — 최근 주문부터
+  async findByUser(userId: number): Promise<Order[]> {
+    const result = await this.db.pool.query<Order>(
+      `SELECT id, total, status, created_at
+       FROM orders
+       WHERE user_id = $1
+       ORDER BY id DESC`,
+      [userId],
+    );
+    return result.rows;
+  }
+
+  // 내 주문 하나 — 없거나 다른 회원의 주문이면 undefined
+  async findById(id: number, userId: number): Promise<Order | undefined> {
+    const result = await this.db.pool.query<Order>(
+      `SELECT id, total, status, created_at
+       FROM orders
+       WHERE id = $1 AND user_id = $2`,
+      [id, userId],
+    );
+    return result.rows[0];
+  }
+
+  // 주문한 상품들
+  async findItems(orderId: number): Promise<OrderItem[]> {
+    const result = await this.db.pool.query<OrderItem>(
+      `SELECT product_id, name, price, quantity
+       FROM order_items
+       WHERE order_id = $1
+       ORDER BY product_id`,
+      [orderId],
+    );
+    return result.rows;
+  }
+
   // 주문 저장 — 새로 생긴 주문 번호를 돌려줌
   async insertOrder(
     client: PoolClient,
