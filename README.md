@@ -13,7 +13,7 @@ Express로 만든 [commerce-api](https://github.com/rceproof/commerce-api)를 Ne
 - [x] 상품 목록 · 상세 조회
 - [x] 주문
 - [ ] 결제 (토스페이먼츠)
-- [ ] 포인트
+- [x] 포인트
 - [ ] 파일 업로드
 
 **새 기능 추가**

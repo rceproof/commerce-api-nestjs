@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
@@ -49,5 +50,35 @@ export class UserRepository {
       [id],
     );
     return result.rows[0];
+  }
+
+  // 포인트 쓰기 — 남은 포인트를 돌려줌, 모자라면 undefined (트랜잭션 안에서 사용)
+  async usePoints(
+    client: PoolClient,
+    id: number,
+    amount: number,
+  ): Promise<number | undefined> {
+    const result = await client.query<{ points: number }>(
+      `UPDATE users
+       SET points = points - $2
+       WHERE id = $1 AND points >= $2
+       RETURNING points`,
+      [id, amount],
+    );
+    return result.rows[0]?.points;
+  }
+
+  // 포인트 돌려주기 (주문을 취소할 때 트랜잭션 안에서 사용)
+  async addPoints(
+    client: PoolClient,
+    id: number,
+    amount: number,
+  ): Promise<void> {
+    await client.query(
+      `UPDATE users
+       SET points = points + $2
+       WHERE id = $1`,
+      [id, amount],
+    );
   }
 }

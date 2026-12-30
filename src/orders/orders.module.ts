@@ -4,9 +4,10 @@ import { ProductsModule } from '../products/products.module';
 import { OrderRepository } from './order.repository';
 import { OrdersController } from './orders.controller';
 import { OrdersService } from './orders.service';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
-  imports: [CartModule, ProductsModule],
+  imports: [AuthModule, CartModule, ProductsModule],
   controllers: [OrdersController],
   providers: [OrdersService, OrderRepository],
 })

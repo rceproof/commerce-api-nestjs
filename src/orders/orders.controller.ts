@@ -1,6 +1,7 @@
 import {
   Controller,
   Get,
+  HttpCode,
   Param,
   Patch,
   Post,
@@ -30,6 +31,15 @@ export class OrdersController {
   @Get(':id')
   getOrder(@Req() req: LoginRequest, @Param('id', ParseIdPipe) id: number) {
     return this.ordersService.getOrder(id, req.userId);
+  }
+
+  @HttpCode(200)
+  @Post(':id/pay/point')
+  payWithPoints(
+    @Req() req: LoginRequest,
+    @Param('id', ParseIdPipe) id: number,
+  ) {
+    return this.ordersService.payWithPoints(id, req.userId);
   }
 
   @Patch(':id/cancel')

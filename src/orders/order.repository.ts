@@ -7,6 +7,7 @@ export interface Order {
   id: number;
   total: number;
   status: 'active' | 'cancelled';
+  payment_method: 'point' | 'card' | null; // null이면 아직 결제 안 함
   created_at: Date;
 }
 
@@ -25,7 +26,7 @@ export class OrderRepository {
   // 내 주문 목록 — 최근 주문부터
   async findByUser(userId: number): Promise<Order[]> {
     const result = await this.db.pool.query<Order>(
-      `SELECT id, total, status, created_at
+      `SELECT id, total, status, payment_method, created_at
        FROM orders
        WHERE user_id = $1
        ORDER BY id DESC`,
@@ -37,7 +38,7 @@ export class OrderRepository {
   // 내 주문 하나 — 없거나 다른 회원의 주문이면 undefined
   async findById(id: number, userId: number): Promise<Order | undefined> {
     const result = await this.db.pool.query<Order>(
-      `SELECT id, total, status, created_at
+      `SELECT id, total, status, payment_method, created_at
        FROM orders
        WHERE id = $1 AND user_id = $2`,
       [id, userId],
@@ -83,14 +84,30 @@ export class OrderRepository {
     );
   }
 
-  // 주문 취소 — 취소했으면 true, 이미 취소된 주문이면 false
-  async cancel(client: PoolClient, id: number): Promise<boolean> {
-    const result = await client.query(
+  // 주문 취소 — 취소된 주문을 돌려줌, 이미 취소된 주문이면 undefined
+  async cancel(client: PoolClient, id: number): Promise<Order | undefined> {
+    const result = await client.query<Order>(
       `UPDATE orders
        SET status = 'cancelled'
-       WHERE id = $1 AND status = 'active'`,
+       WHERE id = $1 AND status = 'active'
+       RETURNING id, total, status, payment_method, created_at`,
       [id],
     );
-    return result.rowCount === 1;
+    return result.rows[0];
+  }
+
+  // 포인트로 결제 표시 — 이미 결제했거나 취소된 주문이면 undefined
+  async payWithPoints(
+    client: PoolClient,
+    id: number,
+  ): Promise<Order | undefined> {
+    const result = await client.query<Order>(
+      `UPDATE orders
+       SET payment_method = 'point'
+       WHERE id = $1 AND status = 'active' AND payment_method IS NULL
+       RETURNING id, total, status, payment_method, created_at`,
+      [id],
+    );
+    return result.rows[0];
   }
 }

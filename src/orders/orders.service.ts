@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { UserRepository } from '../auth/user.repository';
 import { CartRepository } from '../cart/cart.repository';
 import { DatabaseService } from '../database/database.service';
 import { ProductRepository } from '../products/product.repository';
@@ -16,6 +17,7 @@ export class OrdersService {
     private readonly cartRepository: CartRepository,
     private readonly productRepository: ProductRepository,
     private readonly orderRepository: OrderRepository,
+    private readonly userRepository: UserRepository,
   ) {}
 
   // 주문하기 — 하나라도 실패하면 장바구니와 재고까지 전부 되돌아감
@@ -70,18 +72,41 @@ export class OrdersService {
     return { ...order, items };
   }
 
-  // 주문 취소 — 상태 바꾸기와 재고 되돌리기를 한 번에
-  async cancelOrder(id: number, userId: number) {
-    const order = await this.getOrder(id, userId); // 내 주문이 아니면 여기서 404
+  // 포인트로 결제 — 결제 표시와 포인트 차감을 한 번에
+  async payWithPoints(id: number, userId: number) {
+    const { items } = await this.getOrder(id, userId); // 내 주문이 아니면 여기서 404
     return this.db.transaction(async (client) => {
-      const cancelled = await this.orderRepository.cancel(client, id);
-      if (!cancelled) {
+      const order = await this.orderRepository.payWithPoints(client, id);
+      if (!order) {
+        throw new ConflictException('이미 결제했거나 취소된 주문입니다');
+      }
+      const points = await this.userRepository.usePoints(
+        client,
+        userId,
+        order.total,
+      );
+      if (points === undefined) {
+        throw new BadRequestException('포인트가 부족합니다');
+      }
+      return { ...order, items, points };
+    });
+  }
+
+  // 주문 취소 — 상태 바꾸기, 재고와 포인트 되돌리기를 한 번에
+  async cancelOrder(id: number, userId: number) {
+    const { items } = await this.getOrder(id, userId); // 내 주문이 아니면 여기서 404
+    return this.db.transaction(async (client) => {
+      const order = await this.orderRepository.cancel(client, id);
+      if (!order) {
         throw new ConflictException('이미 취소된 주문입니다');
       }
-      for (const { product_id, quantity } of order.items) {
+      for (const { product_id, quantity } of items) {
         await this.productRepository.returnStock(client, product_id, quantity);
       }
-      return { ...order, status: 'cancelled' };
+      if (order.payment_method === 'point') {
+        await this.userRepository.addPoints(client, userId, order.total);
+      }
+      return { ...order, items };
     });
   }
 }

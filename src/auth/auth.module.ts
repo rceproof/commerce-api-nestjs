@@ -18,5 +18,6 @@ import { UserRepository } from './user.repository';
   ],
   controllers: [AuthController],
   providers: [AuthService, UserRepository],
+  exports: [UserRepository], // 주문에서 포인트를 쓸 때 사용
 })
 export class AuthModule {}
