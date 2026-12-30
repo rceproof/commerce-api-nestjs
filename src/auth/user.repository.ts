@@ -8,6 +8,11 @@ export interface NewUser {
   created_at: Date;
 }
 
+// 내 정보 (가입 결과 + 포인트)
+export interface UserInfo extends NewUser {
+  points: number;
+}
+
 export interface LoginUser {
   id: number;
   password: string;
@@ -38,9 +43,9 @@ export class UserRepository {
   }
 
   // 번호로 회원 찾기 (비밀번호는 안 가져옴)
-  async findById(id: number): Promise<NewUser | undefined> {
-    const result = await this.db.pool.query<NewUser>(
-      'SELECT id, email, created_at FROM users WHERE id = $1',
+  async findById(id: number): Promise<UserInfo | undefined> {
+    const result = await this.db.pool.query<UserInfo>(
+      'SELECT id, email, points, created_at FROM users WHERE id = $1',
       [id],
     );
     return result.rows[0];
