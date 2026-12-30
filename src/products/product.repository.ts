@@ -35,6 +35,7 @@ export class ProductRepository {
     );
     return result.rows[0].count;
   }
+
   // 번호로 상품 하나 (없으면 null)
   async findById(id: number): Promise<Product | null> {
     const result = await this.db.pool.query<Product>(
@@ -58,5 +59,19 @@ export class ProductRepository {
       [id, quantity],
     );
     return result.rows[0];
+  }
+
+  // 재고 되돌리기 (주문을 취소할 때 트랜잭션 안에서 사용)
+  async returnStock(
+    client: PoolClient,
+    id: number,
+    quantity: number,
+  ): Promise<void> {
+    await client.query(
+      `UPDATE products
+       SET stock = stock + $2
+       WHERE id = $1`,
+      [id, quantity],
+    );
   }
 }

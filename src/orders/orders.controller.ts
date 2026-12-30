@@ -1,4 +1,12 @@
-import { Controller, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { JwtAuthGuard, type LoginRequest } from '../auth/jwt-auth.guard';
 import { ParseIdPipe } from '../common/parse-id.pipe';
 import { OrdersService } from './orders.service';
@@ -22,5 +30,10 @@ export class OrdersController {
   @Get(':id')
   getOrder(@Req() req: LoginRequest, @Param('id', ParseIdPipe) id: number) {
     return this.ordersService.getOrder(id, req.userId);
+  }
+
+  @Patch(':id/cancel')
+  cancelOrder(@Req() req: LoginRequest, @Param('id', ParseIdPipe) id: number) {
+    return this.ordersService.cancelOrder(id, req.userId);
   }
 }

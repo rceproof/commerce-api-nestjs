@@ -11,7 +11,7 @@ Express로 만든 [commerce-api](https://github.com/rceproof/commerce-api)를 Ne
 - [x] 프로젝트 생성
 - [x] 회원가입 · 로그인 · 내 정보
 - [x] 상품 목록 · 상세 조회
-- [ ] 주문
+- [x] 주문
 - [ ] 결제 (토스페이먼츠)
 - [ ] 포인트
 - [ ] 파일 업로드
@@ -23,13 +23,13 @@ Express로 만든 [commerce-api](https://github.com/rceproof/commerce-api)를 Ne
 
 ## 기술 스택
 
-| 분야 | 사용 기술 |
-| --- | --- |
-| 언어 | TypeScript |
-| 프레임워크 | NestJS 12 |
+| 분야         | 사용 기술       |
+| ------------ | --------------- |
+| 언어         | TypeScript      |
+| 프레임워크   | NestJS 12       |
 | 데이터베이스 | PostgreSQL (pg) |
-| 인증 | JWT, bcrypt |
-| 테스트 | Jest, Supertest |
+| 인증         | JWT, bcrypt     |
+| 테스트       | Jest, Supertest |
 
 ## 실행 방법
 

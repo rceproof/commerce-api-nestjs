@@ -69,4 +69,19 @@ export class OrdersService {
     const items = await this.orderRepository.findItems(id);
     return { ...order, items };
   }
+
+  // 주문 취소 — 상태 바꾸기와 재고 되돌리기를 한 번에
+  async cancelOrder(id: number, userId: number) {
+    const order = await this.getOrder(id, userId); // 내 주문이 아니면 여기서 404
+    return this.db.transaction(async (client) => {
+      const cancelled = await this.orderRepository.cancel(client, id);
+      if (!cancelled) {
+        throw new ConflictException('이미 취소된 주문입니다');
+      }
+      for (const { product_id, quantity } of order.items) {
+        await this.productRepository.returnStock(client, product_id, quantity);
+      }
+      return { ...order, status: 'cancelled' };
+    });
+  }
 }

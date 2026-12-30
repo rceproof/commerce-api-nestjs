@@ -82,4 +82,15 @@ export class OrderRepository {
       [orderId, item.product_id, item.name, item.price, item.quantity],
     );
   }
+
+  // 주문 취소 — 취소했으면 true, 이미 취소된 주문이면 false
+  async cancel(client: PoolClient, id: number): Promise<boolean> {
+    const result = await client.query(
+      `UPDATE orders
+       SET status = 'cancelled'
+       WHERE id = $1 AND status = 'active'`,
+      [id],
+    );
+    return result.rowCount === 1;
+  }
 }
