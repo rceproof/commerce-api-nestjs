@@ -1,10 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
+import type { PoolClient } from 'pg';
 
 // 토스 결제창에 넘길 값
 export interface ReadyPayment {
   order_uid: string;
   amount: number;
+}
+
+// 승인할 결제와 그 주문의 상태
+export interface PaymentToConfirm {
+  id: number;
+  order_id: number;
+  amount: number;
+  order_status: 'active' | 'cancelled';
+  payment_method: 'point' | 'card' | null;
 }
 
 @Injectable()
@@ -20,5 +30,38 @@ export class PaymentRepository {
       [orderId, amount],
     );
     return result.rows[0];
+  }
+
+  // 승인할 결제 찾기 — 승인이 끝날 때까지 주문을 잠가서 동시에 결제·취소되지 않게 함
+  async findToConfirm(
+    client: PoolClient,
+    orderUid: string,
+    userId: number,
+  ): Promise<PaymentToConfirm | undefined> {
+    const result = await client.query<PaymentToConfirm>(
+      `SELECT payments.id, payments.order_id, payments.amount,
+              orders.status AS order_status, orders.payment_method
+       FROM payments
+       JOIN orders ON orders.id = payments.order_id
+       WHERE payments.order_uid = $1 AND orders.user_id = $2
+       FOR UPDATE OF orders`,
+      [orderUid, userId],
+    );
+    return result.rows[0];
+  }
+
+  // 승인 결과 저장
+  async saveResult(
+    client: PoolClient,
+    id: number,
+    status: 'ready' | 'done' | 'failed',
+    paymentKey: string,
+  ): Promise<void> {
+    await client.query(
+      `UPDATE payments
+       SET status = $2, payment_key = $3
+       WHERE id = $1`,
+      [id, status, paymentKey],
+    );
   }
 }

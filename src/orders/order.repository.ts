@@ -110,4 +110,14 @@ export class OrderRepository {
     );
     return result.rows[0];
   }
+
+  // 카드로 결제 표시 (승인이 끝난 뒤 트랜잭션 안에서 사용)
+  async payWithCard(client: PoolClient, id: number): Promise<void> {
+    await client.query(
+      `UPDATE orders
+       SET payment_method = 'card'
+       WHERE id = $1`,
+      [id],
+    );
+  }
 }

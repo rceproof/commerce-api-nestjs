@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -12,6 +13,7 @@ import { JwtAuthGuard, type LoginRequest } from '../auth/jwt-auth.guard';
 import { ParseIdPipe } from '../common/parse-id.pipe';
 import { OrdersService } from './orders.service';
 import { CardPaymentService } from './card-payment.service';
+import { ConfirmCardDto } from './dto/confirm-card.dto';
 
 // 주문은 전부 로그인이 필요함
 @UseGuards(JwtAuthGuard)
@@ -52,6 +54,17 @@ export class OrdersController {
     @Param('id', ParseIdPipe) id: number,
   ) {
     return this.cardPaymentService.prepare(id, req.userId);
+  }
+
+  @HttpCode(200)
+  @Post('pay/card/confirm')
+  confirmCardPayment(@Req() req: LoginRequest, @Body() dto: ConfirmCardDto) {
+    return this.cardPaymentService.confirm(
+      req.userId,
+      dto.paymentKey,
+      dto.orderId,
+      dto.amount,
+    );
   }
 
   @Patch(':id/cancel')
