@@ -10,7 +10,7 @@ const UNKNOWN_CODES = [
   'ALREADY_PROCESSING_REQUEST',
 ];
 
-// 승인 결과 (unknown: 응답을 못 받아서 승인됐는지 모름)
+// 승인·취소 결과 (unknown: 응답을 못 받아서 처리됐는지 모름)
 export type TossResult =
   | { status: 'done' }
   | { status: 'failed'; message: string }
@@ -54,6 +54,38 @@ export class TossService {
       return { status: 'failed', message: error.message };
     } catch {
       return { status: 'unknown' }; // 시간 초과나 네트워크 문제
+    }
+  }
+
+  // 결제 취소 — 결제한 금액을 전부 카드로 돌려줌
+  async cancel(paymentKey: string): Promise<TossResult> {
+    try {
+      const res = await fetch(
+        `${TOSS_API}/${encodeURIComponent(paymentKey)}/cancel`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: this.authorization,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ cancelReason: '회원이 주문을 취소함' }),
+          signal: AbortSignal.timeout(30_000),
+        },
+      );
+      if (res.ok) {
+        return { status: 'done' };
+      }
+
+      const error = (await res.json()) as { code: string; message: string };
+      if (error.code === 'ALREADY_CANCELED_PAYMENT') {
+        return { status: 'done' }; // 지난번 요청 때 이미 돌려줬음
+      }
+      if (res.status >= 500) {
+        return { status: 'unknown' };
+      }
+      return { status: 'failed', message: error.message };
+    } catch {
+      return { status: 'unknown' };
     }
   }
 }

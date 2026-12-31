@@ -9,6 +9,7 @@ import { CartRepository } from '../cart/cart.repository';
 import { DatabaseService } from '../database/database.service';
 import { ProductRepository } from '../products/product.repository';
 import { type OrderItem, OrderRepository } from './order.repository';
+import { CardPaymentService } from './card-payment.service';
 
 @Injectable()
 export class OrdersService {
@@ -18,6 +19,7 @@ export class OrdersService {
     private readonly productRepository: ProductRepository,
     private readonly orderRepository: OrderRepository,
     private readonly userRepository: UserRepository,
+    private readonly cardPaymentService: CardPaymentService,
   ) {}
 
   // 주문하기 — 하나라도 실패하면 장바구니와 재고까지 전부 되돌아감
@@ -92,13 +94,16 @@ export class OrdersService {
     });
   }
 
-  // 주문 취소 — 상태 바꾸기, 재고와 포인트 되돌리기를 한 번에
+  // 주문 취소 — 상태 바꾸기, 환불, 재고 되돌리기를 한 번에
   async cancelOrder(id: number, userId: number) {
     const { items } = await this.getOrder(id, userId); // 내 주문이 아니면 여기서 404
     return this.db.transaction(async (client) => {
       const order = await this.orderRepository.cancel(client, id);
       if (!order) {
         throw new ConflictException('이미 취소된 주문입니다');
+      }
+      if (order.payment_method === 'card') {
+        await this.cardPaymentService.refund(client, id);
       }
       for (const { product_id, quantity } of items) {
         await this.productRepository.returnStock(client, product_id, quantity);

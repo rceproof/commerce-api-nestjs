@@ -9,6 +9,7 @@ import { DatabaseService } from '../database/database.service';
 import { PaymentRepository } from '../payments/payment.repository';
 import { TossService } from '../payments/toss.service';
 import { OrderRepository } from './order.repository';
+import type { PoolClient } from 'pg';
 
 @Injectable()
 export class CardPaymentService {
@@ -90,5 +91,29 @@ export class CardPaymentService {
       amount: payment.amount,
       payment_method: 'card',
     };
+  }
+
+  // 카드 환불 (주문을 취소할 때 트랜잭션 안에서 사용)
+  async refund(client: PoolClient, orderId: number): Promise<void> {
+    const payment = await this.paymentRepository.findDone(client, orderId);
+    if (!payment) {
+      throw new NotFoundException('결제 정보를 찾을 수 없습니다');
+    }
+
+    const result = await this.tossService.cancel(payment.payment_key);
+    if (result.status === 'failed') {
+      throw new BadRequestException(result.message);
+    }
+    if (result.status === 'unknown') {
+      throw new ServiceUnavailableException(
+        '환불 결과를 확인하지 못했습니다. 잠시 후 다시 취소해주세요',
+      );
+    }
+    await this.paymentRepository.saveResult(
+      client,
+      payment.id,
+      'cancelled',
+      payment.payment_key,
+    );
   }
 }

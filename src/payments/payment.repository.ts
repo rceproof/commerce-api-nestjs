@@ -17,6 +17,12 @@ export interface PaymentToConfirm {
   payment_method: 'point' | 'card' | null;
 }
 
+// 완료된 결제
+export interface DonePayment {
+  id: number;
+  payment_key: string;
+}
+
 @Injectable()
 export class PaymentRepository {
   constructor(private readonly db: DatabaseService) {}
@@ -50,11 +56,11 @@ export class PaymentRepository {
     return result.rows[0];
   }
 
-  // 승인 결과 저장
+  // 승인·취소 결과 저장
   async saveResult(
     client: PoolClient,
     id: number,
-    status: 'ready' | 'done' | 'failed',
+    status: 'ready' | 'done' | 'failed' | 'cancelled',
     paymentKey: string,
   ): Promise<void> {
     await client.query(
@@ -63,5 +69,19 @@ export class PaymentRepository {
        WHERE id = $1`,
       [id, status, paymentKey],
     );
+  }
+
+  // 이 주문의 완료된 결제 (환불할 때 사용)
+  async findDone(
+    client: PoolClient,
+    orderId: number,
+  ): Promise<DonePayment | undefined> {
+    const result = await client.query<DonePayment>(
+      `SELECT id, payment_key
+       FROM payments
+       WHERE order_id = $1 AND status = 'done'`,
+      [orderId],
+    );
+    return result.rows[0];
   }
 }
