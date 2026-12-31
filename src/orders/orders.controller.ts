@@ -11,12 +11,16 @@ import {
 import { JwtAuthGuard, type LoginRequest } from '../auth/jwt-auth.guard';
 import { ParseIdPipe } from '../common/parse-id.pipe';
 import { OrdersService } from './orders.service';
+import { CardPaymentService } from './card-payment.service';
 
 // 주문은 전부 로그인이 필요함
 @UseGuards(JwtAuthGuard)
 @Controller('orders')
 export class OrdersController {
-  constructor(private readonly ordersService: OrdersService) {}
+  constructor(
+    private readonly ordersService: OrdersService,
+    private readonly cardPaymentService: CardPaymentService,
+  ) {}
 
   @Post()
   createOrder(@Req() req: LoginRequest) {
@@ -40,6 +44,14 @@ export class OrdersController {
     @Param('id', ParseIdPipe) id: number,
   ) {
     return this.ordersService.payWithPoints(id, req.userId);
+  }
+
+  @Post(':id/pay/card')
+  prepareCardPayment(
+    @Req() req: LoginRequest,
+    @Param('id', ParseIdPipe) id: number,
+  ) {
+    return this.cardPaymentService.prepare(id, req.userId);
   }
 
   @Patch(':id/cancel')
