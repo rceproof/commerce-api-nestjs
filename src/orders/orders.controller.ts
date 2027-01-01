@@ -67,6 +67,15 @@ export class OrdersController {
     );
   }
 
+  @HttpCode(200)
+  @Post(':id/pay/card/check')
+  checkCardPayment(
+    @Req() req: LoginRequest,
+    @Param('id', ParseIdPipe) id: number,
+  ) {
+    return this.cardPaymentService.check(id, req.userId);
+  }
+
   @Patch(':id/cancel')
   cancelOrder(@Req() req: LoginRequest, @Param('id', ParseIdPipe) id: number) {
     return this.ordersService.cancelOrder(id, req.userId);

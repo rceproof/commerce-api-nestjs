@@ -23,6 +23,13 @@ export interface DonePayment {
   payment_key: string;
 }
 
+// 결과를 모르는 결제 (토스에 승인을 요청했는데 답을 못 받음)
+export interface PendingPayment {
+  id: number;
+  order_uid: string;
+  payment_key: string;
+}
+
 @Injectable()
 export class PaymentRepository {
   constructor(private readonly db: DatabaseService) {}
@@ -80,6 +87,20 @@ export class PaymentRepository {
       `SELECT id, payment_key
        FROM payments
        WHERE order_id = $1 AND status = 'done'`,
+      [orderId],
+    );
+    return result.rows[0];
+  }
+
+  // 이 주문의 결과를 모르는 결제 — 결제 키는 있는데 아직 준비(ready) 상태
+  async findPending(
+    client: PoolClient,
+    orderId: number,
+  ): Promise<PendingPayment | undefined> {
+    const result = await client.query<PendingPayment>(
+      `SELECT id, order_uid, payment_key
+       FROM payments
+       WHERE order_id = $1 AND status = 'ready' AND payment_key IS NOT NULL`,
       [orderId],
     );
     return result.rows[0];

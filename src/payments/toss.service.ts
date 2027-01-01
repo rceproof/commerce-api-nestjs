@@ -10,7 +10,10 @@ const UNKNOWN_CODES = [
   'ALREADY_PROCESSING_REQUEST',
 ];
 
-// 승인·취소 결과 (unknown: 응답을 못 받아서 처리됐는지 모름)
+// 토스가 이 상태라고 하면 돈이 안 나간 결제 (만료, 승인 실패, 취소)
+const NOT_PAID_STATUSES = ['EXPIRED', 'ABORTED', 'CANCELED'];
+
+// 승인·취소·조회 결과 (unknown: 응답을 못 받아서 처리됐는지 모름)
 export type TossResult =
   | { status: 'done' }
   | { status: 'failed'; message: string }
@@ -84,6 +87,36 @@ export class TossService {
         return { status: 'unknown' };
       }
       return { status: 'failed', message: error.message };
+    } catch {
+      return { status: 'unknown' };
+    }
+  }
+
+  // 결제 조회 — 답을 못 받은 결제가 실제로 승인됐는지 물어봄 (돈은 안 움직임)
+  async check(paymentKey: string, orderUid: string): Promise<TossResult> {
+    try {
+      const res = await fetch(`${TOSS_API}/${encodeURIComponent(paymentKey)}`, {
+        headers: { Authorization: this.authorization },
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (res.status === 404) {
+        return { status: 'failed', message: '토스에 없는 결제입니다' };
+      }
+      if (!res.ok) {
+        return { status: 'unknown' };
+      }
+
+      const payment = (await res.json()) as { orderId: string; status: string };
+      if (payment.orderId !== orderUid) {
+        return { status: 'failed', message: '다른 주문의 결제입니다' };
+      }
+      if (payment.status === 'DONE') {
+        return { status: 'done' };
+      }
+      if (NOT_PAID_STATUSES.includes(payment.status)) {
+        return { status: 'failed', message: '승인되지 않은 결제입니다' };
+      }
+      return { status: 'unknown' }; // 아직 처리 중
     } catch {
       return { status: 'unknown' };
     }

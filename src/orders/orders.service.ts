@@ -82,6 +82,7 @@ export class OrdersService {
       if (!order) {
         throw new ConflictException('이미 결제했거나 취소된 주문입니다');
       }
+      await this.cardPaymentService.blockIfPending(client, id);
       const points = await this.userRepository.usePoints(
         client,
         userId,
@@ -102,6 +103,7 @@ export class OrdersService {
       if (!order) {
         throw new ConflictException('이미 취소된 주문입니다');
       }
+      await this.cardPaymentService.blockIfPending(client, id);
       if (order.payment_method === 'card') {
         await this.cardPaymentService.refund(client, id);
       }

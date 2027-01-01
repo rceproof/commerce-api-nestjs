@@ -120,4 +120,20 @@ export class OrderRepository {
       [id],
     );
   }
+
+  // 내 주문을 잠그면서 조회 — 트랜잭션이 끝날 때까지 다른 요청은 기다림
+  async lock(
+    client: PoolClient,
+    id: number,
+    userId: number,
+  ): Promise<Order | undefined> {
+    const result = await client.query<Order>(
+      `SELECT id, total, status, payment_method, created_at
+       FROM orders
+       WHERE id = $1 AND user_id = $2
+       FOR UPDATE`,
+      [id, userId],
+    );
+    return result.rows[0];
+  }
 }

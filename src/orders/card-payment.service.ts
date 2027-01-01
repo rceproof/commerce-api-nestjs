@@ -11,6 +11,9 @@ import { TossService } from '../payments/toss.service';
 import { OrderRepository } from './order.repository';
 import type { PoolClient } from 'pg';
 
+const PENDING_MESSAGE =
+  '결과를 확인하지 못한 카드 결제가 있습니다. 결제 결과를 먼저 확인해주세요';
+
 @Injectable()
 export class CardPaymentService {
   constructor(
@@ -56,6 +59,13 @@ export class CardPaymentService {
       }
       if (payment.amount !== amount) {
         throw new BadRequestException('결제 금액이 일치하지 않습니다');
+      }
+      const pending = await this.paymentRepository.findPending(
+        client,
+        payment.order_id,
+      );
+      if (pending && pending.payment_key !== paymentKey) {
+        throw new ConflictException(PENDING_MESSAGE);
       }
 
       const result = await this.tossService.confirm(
@@ -115,5 +125,48 @@ export class CardPaymentService {
       'cancelled',
       payment.payment_key,
     );
+  }
+
+  // 카드 결제 결과 확인 — 결과를 모르는 결제가 있으면 토스에 물어봐서 정리
+  async check(orderId: number, userId: number) {
+    return this.db.transaction(async (client) => {
+      const order = await this.orderRepository.lock(client, orderId, userId);
+      if (!order) {
+        throw new NotFoundException('주문을 찾을 수 없습니다');
+      }
+      const payment = await this.paymentRepository.findPending(client, orderId);
+      if (!payment) {
+        return order; // 확인할 결제가 없으면 지금 주문 그대로
+      }
+
+      const result = await this.tossService.check(
+        payment.payment_key,
+        payment.order_uid,
+      );
+      if (result.status === 'unknown') {
+        throw new ServiceUnavailableException(
+          '아직 결제 결과를 확인하지 못했습니다. 잠시 후 다시 확인해주세요',
+        );
+      }
+      await this.paymentRepository.saveResult(
+        client,
+        payment.id,
+        result.status,
+        payment.payment_key,
+      );
+      if (result.status === 'failed') {
+        return order; // 돈이 안 나갔으니 주문은 아직 결제 전
+      }
+      await this.orderRepository.payWithCard(client, orderId);
+      return { ...order, payment_method: 'card' };
+    });
+  }
+
+  // 결과를 모르는 결제가 있으면 막기 (포인트 결제와 취소에서 사용)
+  async blockIfPending(client: PoolClient, orderId: number): Promise<void> {
+    const pending = await this.paymentRepository.findPending(client, orderId);
+    if (pending) {
+      throw new ConflictException(PENDING_MESSAGE);
+    }
   }
 }
