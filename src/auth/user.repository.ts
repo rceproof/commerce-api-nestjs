@@ -68,17 +68,19 @@ export class UserRepository {
     return result.rows[0]?.points;
   }
 
-  // 포인트 돌려주기 (주문을 취소할 때 트랜잭션 안에서 사용)
+  // 포인트 더하기 — 더한 뒤의 포인트를 돌려줌 (취소, 충전할 때 트랜잭션 안에서 사용)
   async addPoints(
     client: PoolClient,
     id: number,
     amount: number,
-  ): Promise<void> {
-    await client.query(
+  ): Promise<number> {
+    const result = await client.query<{ points: number }>(
       `UPDATE users
        SET points = points + $2
-       WHERE id = $1`,
+       WHERE id = $1
+       RETURNING points`,
       [id, amount],
     );
+    return result.rows[0].points;
   }
 }

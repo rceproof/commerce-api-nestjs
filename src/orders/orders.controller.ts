@@ -13,7 +13,7 @@ import { JwtAuthGuard, type LoginRequest } from '../auth/jwt-auth.guard';
 import { ParseIdPipe } from '../common/parse-id.pipe';
 import { OrdersService } from './orders.service';
 import { CardPaymentService } from './card-payment.service';
-import { ConfirmCardDto } from './dto/confirm-card.dto';
+import { ConfirmCardDto } from '../payments/dto/confirm-card.dto';
 
 // 주문은 전부 로그인이 필요함
 @UseGuards(JwtAuthGuard)
